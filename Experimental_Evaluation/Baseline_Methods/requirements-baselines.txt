@@ -1,0 +1,7 @@
+numpy>=1.26,<3
+scikit-learn>=1.5,<2
+scipy>=1.13,<2
+
+# ICA text extraction and local RoBERTa encoding
+transformers>=4.45,<5
+torch>=2.4,<3

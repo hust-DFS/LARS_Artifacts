@@ -1,0 +1,111 @@
+{
+  "scope": "Two examples only. Primary component from each reference heading. The all-case result includes tentative labels and is exploratory.",
+  "localization": {
+    "case_count": 2,
+    "tp": 1,
+    "fp": 1,
+    "fn": 1,
+    "Ploc": 0.5,
+    "Rloc": 0.5,
+    "F1loc": 0.5
+  },
+  "confirmed_only": {
+    "case_count": 1,
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "Ploc": 0.0,
+    "Rloc": 0.0,
+    "F1loc": 0.0
+  },
+  "per_case": [
+    {
+      "id": "1",
+      "primary_component": "C9",
+      "reference_status": "confirmed",
+      "predicted_components": [
+        "C20"
+      ],
+      "hit": false
+    },
+    {
+      "id": "2",
+      "primary_component": "C20",
+      "reference_status": "tentative",
+      "predicted_components": [
+        "C20"
+      ],
+      "hit": true
+    }
+  ],
+  "text_scores": {
+    "aggregate": {
+      "HEvalR": {
+        "percent": null,
+        "rated_cases": 0
+      },
+      "LLMR": {
+        "percent": null,
+        "rated_cases": 0
+      },
+      "HEvalA": {
+        "percent": null,
+        "rated_cases": 0
+      },
+      "LLMA": {
+        "percent": null,
+        "rated_cases": 0
+      }
+    },
+    "per_case": {
+      "1": {
+        "HEvalR": null,
+        "LLMR": null,
+        "HEvalA": null,
+        "LLMA": null
+      },
+      "2": {
+        "HEvalR": null,
+        "LLMR": null,
+        "HEvalA": null,
+        "LLMA": null
+      }
+    },
+    "agreement": {
+      "root_cause": {
+        "E1/E2": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        },
+        "E1/E3": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        },
+        "E2/E3": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        }
+      },
+      "remediation": {
+        "E1/E2": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        },
+        "E1/E3": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        },
+        "E2/E3": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        }
+      }
+    },
+    "weights_percent": {
+      "completeness": 30,
+      "consistency": 30,
+      "evidence_validity": 40
+    },
+    "ratings_supplied": false
+  }
+}

@@ -1,0 +1,354 @@
+{
+  "scope": "Two examples only. Primary component from each reference heading. The all-case result includes tentative labels and is exploratory.",
+  "localization": {
+    "case_count": 2,
+    "tp": 1,
+    "fp": 1,
+    "fn": 1,
+    "Ploc": 0.5,
+    "Rloc": 0.5,
+    "F1loc": 0.5
+  },
+  "confirmed_only": {
+    "case_count": 1,
+    "tp": 0,
+    "fp": 1,
+    "fn": 1,
+    "Ploc": 0.0,
+    "Rloc": 0.0,
+    "F1loc": 0.0
+  },
+  "per_case": [
+    {
+      "id": "1",
+      "primary_component": "C9",
+      "reference_status": "confirmed",
+      "predicted_components": [
+        "C20"
+      ],
+      "hit": false,
+      "reference_answer": {
+        "root_cause": "C09 (Cluster management and control service): a cross-version compatibility failure in forwarding C09.PlacementStatsAck messages. The upgraded primary C09 produced an acknowledgement using the new message structure. An older C09 intermediary, which lacked the new code, truncated fields while forwarding the acknowledgement to C20.3. C20.3 could not decode the incomplete message and therefore could not obtain the current recovery rate, causing recovery and the online upgrade to stall.",
+        "remediation": "1. Identify every C09 instance in the C20.3 acknowledgement path, including intermediary forwarders, and align those instances with a version that supports the required C09.PlacementStatsAck structure before resuming the upgrade.\n2. Correct the cross-version acknowledgement handling so that required fields survive intermediate forwarding. Use explicit message-version compatibility checks and prevent unsupported version combinations from entering the recovery path.\n3. Verify the complete C20.3-to-C09-to-primary-C09 request and acknowledgement path. Confirm that C20.3 decodes message type 88 successfully, receives the intended recovery rate, and no longer reports buffer::end_of_buffer for these acknowledgements.\n4. Verify that recovery bandwidth resumes, the recovery backlog decreases, and the affected placement group progresses out of recovery and degradation before continuing the upgrade. Add regression coverage for acknowledgements traversing mixed-version C09 intermediaries."
+      },
+      "prediction": {
+        "root_cause_status": "unresolved",
+        "root_cause": "C20 do_recovery coordination (starting and requeuing recovery for C19_placement_group 7.8b9/7.a5) → Suspected fault at the session or message reception boundary between C20 and C9. C09_client on C20 repeatedly logs state:3 hunting for new C09 and conn_mark_down. The receiver reports buffer::end_of_buffer for msg_type 88 with the same chain_id, potentially preventing recovery coordination requests from completing (unverified) → do_recovery repeatedly reports requeuing/failed to start, recovery_ops_active=0 and calc recovery speed=0. The placement group remains active+recovering+degraded, with data awaiting recovery and no recovery bandwidth.",
+        "remediation_status": "conditional_draft",
+        "remediation": {
+          "evidence_ids": [
+            "E1-2-558725-log",
+            "E1-2-44779145-log",
+            "E1-2-50596315-log",
+            "E1-2-50550190-log",
+            "E1-2-3590821-series-recovery_ops_active",
+            "E1-2-3591672-series-requeuing",
+            "E1-2-3591672-series-failed_to_start",
+            "E1-2-1182938-series-failed_to_decode",
+            "E1-2-1183206-series-_reopen_session",
+            "E1-2-29942004-log",
+            "E1-2-37708509-log",
+            "E1-2-50764009-log",
+            "E1-2-50766081-log",
+            "E1-2-37709214-log",
+            "E1-2-37709778-log",
+            "E1-2-37709974-log",
+            "E1-2-50766241-log",
+            "E1-2-50794161-log",
+            "E1-2-50794795-log",
+            "E1-6-1622194879-log",
+            "E1-6-1641320179-log",
+            "E1-6-1684427874-log",
+            "E1-6-1694311305-log",
+            "E1-6-1703201963-log",
+            "E1-1-21408971-log",
+            "E1-5-1152414044-log",
+            "E1-5-1152416220-log",
+            "E1-6-1699049834-log",
+            "E1-3-538693049-log",
+            "E1-2-19684851-log",
+            "E1-2-21105098-log",
+            "E1-2-4169563-series-calc_recovery_speed",
+            "E1-2-3676016-series-c20_recovery_sleep"
+          ],
+          "diagnostic_checks": [
+            "Perform a read-only comparison of paired records from the C9 sender and C20 receiver. Match E1-6-1622194879-log/E1-2-29942004-log, E1-6-1641320179-log/E1-2-37708509-log, E1-6-1684427874-log/E1-2-50764009-log and E1-6-1694311305-log/E1-2-50766081-log by chain_id. Compare msg_seq/msg_tid/data_len and the destination unknown.0 :/0 for each pair to determine whether the payload was already incomplete when C9 dispatched it. This evidence gap blocks confirmation. Do not propose any correction until the check is complete.",
+            "Perform a read-only check of the C20 session layer. Align E1-2-37709214-log, E1-2-37709778-log, E1-2-37709974-log, E1-2-50766241-log and E1-2-50794161-log with E1-2-1182938-series-failed_to_decode and E1-2-1183206-series-_reopen_session by thread T69b4e6003b60 and T3b9438745911. Distinguish decoding failures from session reopenings and determine whether the similar failed_to_decode and _reopen_session counts (3338/3339) share a common cause. Similar counts and closely spaced timestamps cannot establish causality or actual wait times.",
+            "Perform a read-only check of the prerequisites for starting recovery. When do_recovery on C20 reports requeuing/failed to start in E1-2-44779145-log, E1-2-50596315-log and E1-2-50794795-log, check whether recovery_ops_active=0 (E1-2-3590821-series-recovery_ops_active), calc recovery speed=0 (E1-2-4169563-series-calc_recovery_speed) and a constant c20_recovery_sleep of 0.01 (E1-2-3676016-series-c20_recovery_sleep) coincide with an unavailable C9 session. Pair individual state records for the same placement group on both sides.",
+            "Perform a read-only check of the cross-layer discrepancy. Compare E1-6-1703201963-log on C9 (04:14:42, 46 active+recovering+degraded and 7378 active+clean) with E1-2-50794795-log on C20 (04:17:32, active+degraded no started). Verify that both records describe the same placement group and time window. A difference in scope alone provides no evidence of the mechanism.",
+            "Perform a read-only check of the order of C9 lifecycle events and the recovery stall. E1-5-1152414044-log (04:56:34 Terminated) and E1-5-1152416220-log (04:56:35 restart) both followed the recovery stall beginning at 00:27 and the do_recovery stall at 04:17. Neither could have been the initial trigger. Also check whether E1-3-538693049-log (05:07:31 cancel_probe_timeout) and E1-6-1699049834-log (update_from_C11_consensus) provide indirect evidence about C11.",
+            "Record the missing sources. There are no direct observations from C10, C12 or C13 and only one indirect record for C11, E1-6-1699049834-log. Missing sources cannot rule out these components. Mark them explicitly as unresolved during review. Do not infer or rule out any mechanism on this basis."
+          ],
+          "actions": [
+            {
+              "condition": "Proceed only if a read-only, message-by-message comparison of data_len/msg_seq from the C9 sender with C20 receiver records confirms that the payload was already incomplete at C9 dispatch (an abnormal sender length or a destination of unknown.0 :/0 accompanied by missing payload data). The C20 failed_to_decode and _reopen_session counts (E1-2-1182938-series-failed_to_decode and E1-2-1183206-series-_reopen_session) must also be reproducible for the same chain_id.",
+              "action": "Limit the proposed fix to the C9 forwarding and dispatch path for C19_placement_group_stats_ack (type 88 v8). Correct destination resolution so that handle_route no longer sets the destination to unknown.0 :/0, and check payload length and sequence number consistency before dispatch. Consider this fix only after engineering review and preparation of a rollback plan. Do not apply it now. First confirm that the affected operation is C9 forwarding or dispatch and rule out the C20 receive or session layer. Verify that C9 and C20 run matching versions with no undeclared differences and that no concurrent restart or upgrade interferes with C9."
+            },
+            {
+              "condition": "Proceed only if read-only checks identify the C20 receive or session layer as the earliest source of anomalies. Repeated C09_client reports of state:3 hunting for new C09 and conn_mark_down must precede any C9 anomalies, C9 forwarding records must be complete, and paired records must show intact payloads at the C9 sender.",
+              "action": "Limit the proposed fix to the C09_client session reestablishment path on C20. Correct receive buffer handling for msg_type 88 after _reopen_session to prevent repeated buffer::end_of_buffer errors. Consider this fix only after engineering review and preparation of a rollback plan. Do not apply it now. First confirm that the affected operation belongs to the C20 receive or session layer, that the C9 peer has no records of connection closures or resets, and that there are no independent anomalies in the network layer (C30/C31) or name resolution (C13)."
+            },
+            {
+              "condition": "Proceed only if read-only checks confirm that a missing recovery prerequisite, such as an unavailable C9 session or a metadata version mismatch, directly caused do_recovery on C20 to report requeuing/failed to start, and that correcting configuration or state can restore the prerequisite.",
+              "action": "Limit the proposed fix to the recovery startup checks in do_recovery on C20. Explicitly verify C9 session availability and metadata version consistency before starting recovery. If either check fails, report the reason for waiting instead of silently requeuing the request. Consider this fix only after engineering review and preparation of a rollback plan. Do not apply it now. First confirm that the affected operation is C20 recovery coordination, that C19_placement_group metadata (epoch 8423, lc 8420'…) matches on both sides, and that there is no C11 quorum anomaly."
+            },
+            {
+              "condition": "Proceed only after review has approved one of the conditional fixes above, a rollback plan is in place, and read-only checks have ruled out independent mechanisms in the missing sources C10/C11/C12/C13.",
+              "action": "Reproduce the original trigger in a regression test. In an isolated environment, replay C9→C20 forwarding and reception of msg_type 88 using the same chain_id pairing method. Verify that buffer::end_of_buffer and do_recovery requeuing/failed to start no longer occur after the fix. Record the length and sequence number of each message at both the sender and receiver. Explicitly document that the test leaves production unchanged. Do not run it now."
+            }
+          ],
+          "verification": [
+            "After the fix, pair each C9→C20 msg_type 88 dispatch and receipt by chain_id. Verify that the receiver no longer reports buffer::end_of_buffer (compare E1-2-29942004-log, E1-2-37708509-log, E1-2-50764009-log and E1-2-50766081-log).",
+            "Verify that do_recovery on C20 no longer repeatedly reports requeuing/failed to start (compare E1-2-44779145-log, E1-2-50596315-log and E1-2-50794795-log) and that recovery_ops_active and calc recovery speed no longer remain at 0 (compare E1-2-3590821-series-recovery_ops_active and E1-2-4169563-series-calc_recovery_speed).",
+            "Verify that C09_client on C20 no longer repeatedly logs state:3 hunting for new C09 and conn_mark_down (compare E1-2-37709214-log, E1-2-37709778-log, E1-2-50766241-log and E1-2-50794161-log).",
+            "Verify that the affected placement group changes from active+recovering+degraded to active+clean and that C9 and C20 report consistent states for the same placement group over the same time and scope (compare E1-6-1703201963-log and E1-2-50794795-log).",
+            "Check for counterevidence. If read-only pairing shows complete data_len/msg_seq records at the C9 sender and a destination other than unknown.0 :/0, this refutes truncation at C9 dispatch. If the C20 receiver reports buffer::end_of_buffer before C9 dispatch, this refutes the hypothesis that C9 dispatch caused the decoding failure. If C9 forwarding records are incomplete or missing, successful C9 forwarding cannot be established.",
+            "Check for counterevidence. If direct records from C10/C11/C12/C13 reveal an independent anomaly, such as a C11 quorum issue, a C13 resolution failure or a C12 upgrade step directly linked to the recovery stall, that evidence weakens or supersedes the C20 session or receive layer hypothesis."
+          ],
+          "risks": [
+            "Paired message length and sequence number records from the C9 sender and C20 receiver are missing. Without knowing where truncation occurred, any fix risks changing the wrong component.",
+            "Direct records from C10/C11/C12/C13 are missing. This does not rule out these components. Applying a fix before investigating the missing sources could mask an independent mechanism.",
+            "C9 logged Terminated at 04:56:34 and restarted at 04:56:35, after the recovery stall began at 00:27. Treating the C9 restart as the initial trigger would misdirect remediation.",
+            "The similar failed_to_decode and _reopen_session counts (3338/3339) and closely spaced timestamps cannot establish causality or actual wait times. Inferring the duration or cause of the recovery stall from them would be unreliable.",
+            "The PlacementMonitor state on C9 at 04:14:42 differs in time and scope from the C20 state at 04:17:32. Applying a fix before pairing individual records for the same placement group could lead to an incorrect assessment of the affected scope.",
+            "Stop all corrective work and continue only targeted diagnosis if read-only checks cannot pair individual C9 sender and C20 receiver records or establish which component owns the affected operation.",
+            "Every reviewed fix must have a rollback plan. If buffer::end_of_buffer or do_recovery requeuing/failed to start persists without improvement after a fix, or if new anomalies appear, immediately roll back the fix and restore the original state."
+          ]
+        }
+      },
+      "localization": {
+        "case_count": 1,
+        "tp": 0,
+        "fp": 1,
+        "fn": 1,
+        "Ploc": 0.0,
+        "Rloc": 0.0,
+        "F1loc": 0.0
+      },
+      "review": {
+        "root_cause": {
+          "completeness": 55.0,
+          "consistency": 60.0,
+          "evidence_validity": 45.0,
+          "rationale": "The diagnosis links C20 decoding failures, session reopening and stalled recovery. A generic session/receive boundary fault misses the origin and path in the reference. An older C09 relay truncated fields in the newer PlacementStatsAck due to cross-version incompatibility.",
+          "evidence_ids": [
+            "E1-6-1622194879-log",
+            "E1-2-29942004-log",
+            "E1-2-1182938-series-failed_to_decode",
+            "E1-2-3590821-series-recovery_ops_active"
+          ]
+        },
+        "remediation": {
+          "completeness": 40.0,
+          "consistency": 55.0,
+          "evidence_validity": 45.0,
+          "rationale": "The proposal covers conditional diagnosis and regression checks but focuses on C20 reception/sessions and C9 routing. It omits identifying and aligning all C09 versions on the C20.3 acknowledgment path, including relays, and preserving required fields in cross-version forwarding.",
+          "evidence_ids": [
+            "E1-6-1622194879-log",
+            "E1-6-1641320179-log",
+            "E1-2-50764009-log",
+            "E1-2-50794795-log"
+          ]
+        }
+      }
+    },
+    {
+      "id": "2",
+      "primary_component": "C20",
+      "reference_status": "tentative",
+      "predicted_components": [
+        "C20"
+      ],
+      "hit": true,
+      "reference_answer": {
+        "root_cause": "C20 (storage-node data services): suspected excessive waiting in the do_recovery scheduling path during the upgrade. An incorrectly calculated sleep interval is a possible mechanism that could keep the worker waiting and stall recovery. The available evidence does not establish the worker's actual blocked state or confirm the calculation defect.",
+        "remediation": "1. While the stall is present, inspect the do_recovery worker stack and record sleep entry, sleep exit, the computed interval, its input values, and its time units to locate the blocking point.\n2. Validate the recovery sleep calculation. Correct invalid interval calculations, reject invalid or negative values, enforce a bounded maximum wait, and make the wait interruptible when recovery conditions change.\n3. Exercise the corrected scheduling path under upgrade and recovery workloads, including changes in recovery parameters and sleep-duration boundary values; deploy a correction after confirming that the worker continues to process pending recovery work.\n4. Before continuing the upgrade, verify recurring recovery-worker progress, decreasing recovery backlog, and progress of the degraded placement groups. Monitor worker liveness so that another prolonged wait is detected promptly."
+      },
+      "prediction": {
+        "root_cause_status": "unresolved",
+        "root_cause": "Recovery progress during the C20 storage-node data service upgrade (do_recovery / multi_pool_recover_bucket / handle_ack_num_objects_backfill) → Limited recovery progress (unverified). Recovery throttling settings changed to reduce the rate (recovery_sleep 0.01→0.02375, recovery speed 30720→20480). The backfill object count declined slowly (80→57), suggesting limited progress without a complete stall → Recovery fails to make progress during the upgrade, appearing to stall.",
+        "remediation_status": "conditional_draft",
+        "remediation": {
+          "evidence_ids": [
+            "E2-1-28873561-series-do_recovery",
+            "E2-1-30532979-series-multi_pool_num_objects_backfill",
+            "E2-1-30533158-series-calc_recovery_speed",
+            "E2-1-30614133-series-handle_ack_num_objects_backfill",
+            "E2-1-30530260-series-c20_recovery_sleep",
+            "E2-1-30530260-series-c20_recovery_sleep_adjust",
+            "E2-1-54584373-log",
+            "E2-1-54584741-log",
+            "E2-1-56667143-log",
+            "E2-1-57777662-log",
+            "E2-1-58246352-log",
+            "E2-1-60093123-log",
+            "E2-1-60118885-log",
+            "E2-1-60485294-log",
+            "E2-1-60106556-log",
+            "E2-1-60106753-log",
+            "E2-1-60103711-log",
+            "E2-1-28873561-log",
+            "E2-1-28931454-log",
+            "E2-1-28958495-log",
+            "E2-1-53975520-log",
+            "E2-1-55746476-log",
+            "E2-1-57170882-log",
+            "E2-1-25049613-log",
+            "E2-1-28664867-log",
+            "E2-1-28909250-log",
+            "E2-1-24940548-log",
+            "E2-1-60488872-log"
+          ],
+          "diagnostic_checks": [
+            "Perform a read-only check to determine whether C20 recovery progressed continuously. Sort the multi_pool_num_objects_backfill (80→57) and handle_ack_num_objects_backfill (80→57) samples from 18:26–19:19 by time and compare them. Check whether the object counts decreased monotonically and whether they remained unchanged for extended periods. The event_count field counts only matching lines and cannot serve as evidence of a stall.",
+            "Perform a read-only check to distinguish recovery throttling settings from measured behavior. Compare the value sequences for c20_recovery_sleep (0.01→0.02375), c20_recovery_sleep_adjust (0.0222222→0.02375), C20_recovery_max_active (100) and calc recovery speed (30720→20480). Identify which fields record configuration or adjustments and which samples represent measurements. Do not assume that sleep values directly caused blocking.",
+            "Perform a read-only check to identify the source of C19 placement group states. Compare the epochs and state changes of 2.ae2/2.6db/2.57d (activating+degraded) and 2.1f8fs9/2.12a6s2/2.fc1s7 (active with increasing op_applied versions). Verify that the C20 logger relayed all these entries and that no independent C19 logs are available. Mark this source as missing.",
+            "Perform a read-only check of the timing of C20 lifecycle events relative to the recovery window (18:26–19:19). Compare the timestamps of 19:19:04 Aborted, the 19:19:35 restart, 19:20:22 check_active is_up 0 and the 15s reconnect wait at 19:23:28 against the window. Verify that the crash occurred after the window and cannot have been the initial trigger.",
+            "Perform a read-only check of the timestamps of C18 entries. Compare _upgrade_super from 2, latest 2 and _upgrade_super done (19:19:57) and BitmapAllocator shutdown (19:19:55) against the recovery window. Verify that these events occurred after the window and that no independent C18 logs are available.",
+            "Perform a read-only comparison of bind: Address already in use (16:37:43, 17:28:08), Unknown error -104 (17:27:06), DiskDetection slow_ratio 0(0)/30/30 and recovery_status 0. Assess possible interference at the transport or device layer. Mark these observations as circumstantial evidence that cannot independently establish the mechanism behind a recovery stall."
+          ],
+          "actions": [
+            {
+              "condition": "Conclude that recovery actually stopped progressing only if a read-only check confirms that multi_pool_num_objects_backfill and handle_ack_num_objects_backfill remained unchanged for multiple consecutive sampling intervals during 18:26–19:19 and that neither multi_pool_recover_bucket nor stats_ack produced new samples over the same intervals.",
+              "action": "For the suspected limitation on C20 recovery progress (unverified), restrict any conditional fix to rolling back recovery scheduling parameters. Restore c20_recovery_sleep and c20_recovery_sleep_adjust to their observed pre-window values (0.01 and 0.0222222, respectively) and leave C20_recovery_max_active unchanged. Before applying the fix, verify that the upgrade process wrote the settings, rule out external configuration as their source and confirm that the rollback leaves the placement group state machine unchanged. The regression test must reproduce the original trigger. Replay recovery under equivalent placement group degradation (activating+degraded) and upgrade conditions. Verify that neither the rate of decline in the backfill object count nor recovery speed is reduced again. If recovery progress remains unchanged after the rollback, the fix is invalid. Stop and return to diagnosis."
+            },
+            {
+              "condition": "List C19 as a possible origin for further investigation only if a read-only check confirms that C20 relayed the C19 placement group states, no independent C19 logs are available and 2.ae2/2.6db/2.57d remained in activating+degraded throughout the window.",
+              "action": "For the suspected compounding effect of C19 placement group degradation, restrict any conditional fix to adjusting placement group recovery priorities. Raise the recovery scheduling priority of placement groups that remain in activating+degraded. Before applying the fix, obtain direct C19 logs or paired records from both ends of transactions to confirm the source of degradation, and verify that the adjustment preserves replica consistency semantics. The regression test must reproduce the original trigger. Replay recovery with the same set of degraded placement groups and verify that the degraded states converge. If the placement group states converge without intervention, the fix is invalid."
+            },
+            {
+              "condition": "Consider a process lifecycle defect only if a read-only check confirms that the C20 process experienced an unplanned restart or crash during the recovery window (18:26–19:19) and that the restart preceded the point at which recovery stopped progressing.",
+              "action": "For the suspected C20 process restart defect, restrict any conditional fix to startup order and readiness checks. Adjust the check_active readiness check and reconnect backoff to prevent is_up 0 and reconnect waits from delaying recovery after a restart. Before applying the fix, verify that the trigger for 19:19:04 Aborted occurred after the recovery window and cannot have initiated the incident. Also verify that the adjustment does not mask a genuine crash. The regression test must reproduce the original trigger. Use an equivalent crash and restart sequence to verify that recovery resumes as expected after the restart. If the crash occurred before the recovery window, the fix is invalid."
+            }
+          ],
+          "verification": [
+            "To measure recovery progress, use read-only sampling to verify that multi_pool_num_objects_backfill and handle_ack_num_objects_backfill decrease monotonically across consecutive sampling intervals. If both values remain unchanged for multiple consecutive intervals, recovery has stopped progressing.",
+            "To check recovery speed, verify that calc recovery speed and max_recovery_speed remain stable within the observed range (20480–30720) without repeated reductions. If the reductions continue below the lower bound, reassess the throttling hypothesis.",
+            "To check placement group states, verify that 2.ae2/2.6db/2.57d converge from activating+degraded to active within the window. If their states remain unchanged, further investigation of C19 is warranted.",
+            "To check process readiness, verify that check_active is_up changes from 0 to 1 after the restart and that reconnect waits no longer recur. If is_up remains at 0, reassess the startup order hypothesis."
+          ],
+          "risks": [
+            "Rolling back c20_recovery_sleep and c20_recovery_sleep_adjust may increase recovery concurrency and the load on C20 and C19. If placement groups remain degraded, resource contention may worsen.",
+            "Adjusting placement group recovery priorities may alter replica consistency semantics. Without independent C19 logs and paired records from both ends of transactions, the side effects cannot be verified.",
+            "Adjusting the check_active readiness check and reconnect backoff may mask a genuine crash. The trigger for 19:19:04 Aborted remains unconfirmed, creating a risk of misdiagnosis.",
+            "All fixes rely on unverified hypotheses (confidence approximately 0.3). If a read-only check shows that recovery progressed continuously throughout the window, all fixes are invalid. Stop and return to diagnosis.",
+            "Immediately stop the corresponding fix and retain the original parameters if a read-only check confirms that recovery progressed continuously, the crash preceded the recovery window or the placement group states converged without intervention."
+          ]
+        }
+      },
+      "localization": {
+        "case_count": 1,
+        "tp": 1,
+        "fp": 0,
+        "fn": 0,
+        "Ploc": 1.0,
+        "Rloc": 1.0,
+        "F1loc": 1.0
+      },
+      "review": {
+        "root_cause": {
+          "completeness": 55.0,
+          "consistency": 60.0,
+          "evidence_validity": 45.0,
+          "rationale": "The diagnosis covers reduced recovery rates, slow backfill and their timing. It misses the suspected do_recovery sleep calculation defect and worker blocking point. The unverified chain reflects the reference's uncertainty, but configuration fields provide weak causal evidence.",
+          "evidence_ids": [
+            "E2-1-28873561-series-do_recovery",
+            "E2-1-30530260-series-c20_recovery_sleep",
+            "E2-1-30532979-series-multi_pool_num_objects_backfill",
+            "E2-1-30533158-series-calc_recovery_speed",
+            "E2-1-58246352-log"
+          ]
+        },
+        "remediation": {
+          "completeness": 50.0,
+          "consistency": 55.0,
+          "evidence_validity": 40.0,
+          "rationale": "The draft covers checks, conditional rollback and regression tests. It omits worker stack inspection, sleep calculation checks and bounded, interruptible waits. Approval and execution are unconfirmed. The hypotheses rest mainly on settings and series summaries, with little measured blocking.",
+          "evidence_ids": [
+            "E2-1-30530260-series-c20_recovery_sleep",
+            "E2-1-30530260-series-c20_recovery_sleep_adjust",
+            "E2-1-30532979-series-multi_pool_num_objects_backfill",
+            "E2-1-30614133-series-handle_ack_num_objects_backfill",
+            "E2-1-60118885-log"
+          ]
+        }
+      }
+    }
+  ],
+  "text_scores": {
+    "aggregate": {
+      "HEvalR": {
+        "percent": null,
+        "rated_cases": 0
+      },
+      "LLMR": {
+        "percent": 52.5,
+        "rated_cases": 2
+      },
+      "HEvalA": {
+        "percent": null,
+        "rated_cases": 0
+      },
+      "LLMA": {
+        "percent": 47.0,
+        "rated_cases": 2
+      }
+    },
+    "per_case": {
+      "1": {
+        "HEvalR": null,
+        "LLMR": 52.5,
+        "HEvalA": null,
+        "LLMA": 46.5
+      },
+      "2": {
+        "HEvalR": null,
+        "LLMR": 52.5,
+        "HEvalA": null,
+        "LLMA": 47.5
+      }
+    },
+    "agreement": {
+      "root_cause": {
+        "E1/E2": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        },
+        "E1/E3": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        },
+        "E2/E3": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        }
+      },
+      "remediation": {
+        "E1/E2": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        },
+        "E1/E3": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        },
+        "E2/E3": {
+          "case_count": 0,
+          "quadratic_weighted_kappa": null
+        }
+      }
+    },
+    "weights_percent": {
+      "completeness": 30,
+      "consistency": 30,
+      "evidence_validity": 40
+    },
+    "ratings_supplied": false,
+    "judge": {
+      "model": "deepseek-v4.1-flash",
+      "mode": "same_model",
+      "scale": "0-100",
+      "targets": "Reported hypotheses and drafts when unresolved, confirmed answers otherwise"
+    }
+  }
+}
